@@ -2,13 +2,15 @@
 
 A plugin for [Mirador](https://github.com/getmirador/mirador) that plays a short sound when a conversation's turn ends - whichever agent runs it.
 
-| The turn | Default sound |
-| --- | --- |
-| finished | Complete |
-| failed | Dialog error |
-| stopped by you | Bell |
+| The turn | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| finished | Glass | Chimes | Complete |
+| failed | Basso | Chord | Dialog error |
+| stopped by you | Pop | Ding | Bell |
 
-Pick any of 67 tones from the system sound themes for each moment, set the volume from 100% to 300%, mute them all, or preview each sound - all in the plugin's window.
+Pick any of the system sounds installed on the computer for each moment, set the volume, mute them all, or preview each sound - all in the plugin's window.
+
+The sounds play on the computer that runs Mirador, not on a phone or another computer that has it open.
 
 ## Install
 
@@ -38,7 +40,17 @@ bun test tests
 bun run build
 ```
 
-It plays sounds with `ffplay`, `paplay` or `pw-play`, whichever it finds first - on Linux with a desktop sound theme. Where there is no player, it stays silent.
+## What it plays with
+
+| | Sounds | Player, the first one found | Volume |
+| --- | --- | --- | --- |
+| macOS | `/System/Library/Sounds` | `afplay` | 25% to 300% |
+| Windows | `%SystemRoot%\Media` | `ffplay` | 25% to 300% |
+| | | Windows PowerShell | the computer's own |
+| Linux | the freedesktop, GNOME, MATE and sound-icons themes | `ffplay` | 25% to 300% |
+| | | `paplay` or `pw-play` | 25% to 100% |
+
+macOS and Windows come with all they need. On Linux, install a player and a sound theme if the desktop has none, such as `pulseaudio-utils` and `sound-theme-freedesktop` on Debian and Ubuntu. When no sound can play, the plugin's window says what is missing.
 
 ## License
 

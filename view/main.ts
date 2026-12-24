@@ -1,28 +1,15 @@
+import type { ChimeWindowState } from "../host.ts";
 import type { Moment } from "../sounds.ts";
 import type { PluginViewBridge } from "../mirador/api.ts";
 import styles from "./styles.css" with { type: "text" };
 
-interface Choice {
-  id: string;
-  label: string;
-}
-
-interface State {
-  muted: boolean;
-  volume: number;
-  choices: Choice[];
-  tones: Record<Moment, string>;
-}
-
-const bridge = window.mirador as PluginViewBridge<State>;
+const bridge = window.mirador as PluginViewBridge<ChimeWindowState>;
 
 const moments: { moment: Moment; label: string }[] = [
   { moment: "finished", label: "Turn finished" },
   { moment: "failed", label: "Turn failed" },
   { moment: "stopped", label: "Turn stopped" },
 ];
-
-const volumes = [1, 1.5, 2, 2.5, 3];
 
 function element<T extends HTMLElement>(tag: string, text?: string): T {
   const node = document.createElement(tag) as T;
@@ -43,27 +30,40 @@ const toggle = element<HTMLButtonElement>("button");
 toggle.addEventListener("click", () => void bridge.send({ op: "toggle" }));
 main.append(toggle);
 
+const problem = element("p");
+problem.className = "problem";
+problem.setAttribute("role", "status");
+main.append(problem);
+
 const rows = element("div");
 rows.className = "rows";
 const toneSelects = new Map<Moment, HTMLSelectElement>();
+const playButtons: HTMLButtonElement[] = [];
+
+function labelFor(control: HTMLSelectElement, id: string, text: string): HTMLLabelElement {
+  control.id = id;
+  return Object.assign(element<HTMLLabelElement>("label", text), { htmlFor: id });
+}
+
 for (const { moment, label } of moments) {
   const row = element("div");
   row.className = "row";
   const select = element<HTMLSelectElement>("select");
   select.addEventListener("change", () => void bridge.send({ op: "set-tone", moment, tone: select.value }));
   const play = element<HTMLButtonElement>("button", "Play");
+  play.setAttribute("aria-label", `Play the sound for: ${label}`);
   play.addEventListener("click", () => void bridge.send({ op: "test", sound: moment }));
-  row.append(element("span", label), select, play);
+  row.append(labelFor(select, `tone-${moment}`, label), select, play);
   toneSelects.set(moment, select);
+  playButtons.push(play);
   rows.append(row);
 }
 
 const volumeRow = element("div");
 volumeRow.className = "row";
 const volumeSelect = element<HTMLSelectElement>("select");
-for (const multiple of volumes) volumeSelect.append(option(String(multiple), `${Math.round(multiple * 100)}%`));
 volumeSelect.addEventListener("change", () => void bridge.send({ op: "set-volume", volume: Number(volumeSelect.value) }));
-volumeRow.append(element("span", "Volume"), volumeSelect);
+volumeRow.append(labelFor(volumeSelect, "volume", "Volume"), volumeSelect);
 rows.append(volumeRow);
 main.append(rows);
 
@@ -74,11 +74,20 @@ main.append(
   ),
 );
 
+function offer(select: HTMLSelectElement, options: HTMLOptionElement[], chosen: string) {
+  select.replaceChildren(...options);
+  select.value = chosen;
+}
+
 bridge.onState((state) => {
   toggle.textContent = state.muted ? "Sounds: off" : "Sounds: on";
+  problem.textContent = state.problem ?? "";
+  problem.hidden = state.problem === null;
   for (const [moment, select] of toneSelects) {
-    if (select.options.length === 0) for (const choice of state.choices) select.append(option(choice.id, choice.label));
-    select.value = state.tones[moment];
+    offer(select, state.choices.map(({ id, label }) => option(id, label)), state.tones[moment] ?? "");
+    select.disabled = state.choices.length === 0;
   }
-  volumeSelect.value = String(state.volume);
+  for (const play of playButtons) play.disabled = state.problem !== null;
+  offer(volumeSelect, state.volumes.map((volume) => option(String(volume), `${volume * 100}%`)), String(state.volume));
+  volumeRow.hidden = state.volumes.length === 0;
 });
