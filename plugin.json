@@ -2,7 +2,7 @@
   "name": "chime",
   "title": "Chime",
   "icon": "icon.svg",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api": 39,
   "tagline": "A short sound when a conversation's turn ends: finished, failed or stopped.",
   "description": "Plays a sound when any conversation's turn ends: a chime for finished, an error sound for failed, a bell for stopped, from the sounds that come with macOS, Windows or your Linux desktop. Its window picks the tone for each moment, sets the volume and turns them all on or off.",
